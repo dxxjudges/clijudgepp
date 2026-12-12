@@ -6,6 +6,16 @@ plugins {
 def appVersionName = (project.findProperty('appVersionName') ?: '1.0').toString()
 def appVersionCode = (project.findProperty('appVersionCode') ?: '1').toString().toInteger()
 
+// 发布签名：CI 从 GitHub Secrets 解码 keystore 到临时文件，再用环境变量注入；
+// 本地可用 -PkeystoreFile=... -PkeystorePassword=... -PkeyAlias=... -PkeyPassword=...
+// 未配置时 release 构建产出 unsigned APK，不影响日常构建与 PR CI。
+def signingStoreFile = System.getenv('ANDROID_KEYSTORE_FILE') ?: project.findProperty('keystoreFile')
+def signingStorePass = System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: project.findProperty('keystorePassword')
+def signingKeyAlias = System.getenv('ANDROID_KEY_ALIAS') ?: project.findProperty('keyAlias')
+def signingKeyPass = System.getenv('ANDROID_KEY_PASSWORD') ?: project.findProperty('keyPassword')
+def hasReleaseSigning = signingStoreFile && file(signingStoreFile).exists() &&
+        signingStorePass && signingKeyAlias && signingKeyPass
+
 android {
     namespace 'org.dxxjudges.clijudgepp'
     compileSdk 34
@@ -36,10 +46,24 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(signingStoreFile)
+                storePassword signingStorePass
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

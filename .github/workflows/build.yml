@@ -341,7 +341,31 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" "ndk;26.1.10909125" "cmake;3.22.1" "platforms;android-34" "build-tools;34.0.0"
 
+      # 密钥文件不入库：由 ANDROID_KEYSTORE_BASE64 解码到 runner 临时目录。
+      # fork PR 拿不到 secrets，此时回退 debug APK 保证 CI 仍可验证构建。
+      - name: Prepare signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release APK 将使用配置的密钥签名"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未配置 Android 签名 secrets，回退构建 debug APK"
+          fi
+
       - name: Build APK
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
           cd android
@@ -351,15 +375,31 @@ jobs:
           if [ -z "$VERSION_NAME" ] || [ "$VERSION_NAME" = "$GITHUB_REF_NAME" ]; then
             VERSION_NAME="0.0.0-${GITHUB_SHA::7}"
           fi
-          ./gradlew --no-daemon assembleDebug \
-            -PappVersionName="$VERSION_NAME" \
-            -PappVersionCode="${{ github.run_number }}"
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            ./gradlew --no-daemon assembleRelease \
+              -PappVersionName="$VERSION_NAME" \
+              -PappVersionCode="${{ github.run_number }}"
+          else
+            ./gradlew --no-daemon assembleDebug \
+              -PappVersionName="$VERSION_NAME" \
+              -PappVersionCode="${{ github.run_number }}"
+          fi
 
       - name: Package
         run: |
           set -e
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/clijudgepp-android.apk
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk dist/clijudgepp-android.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk dist/clijudgepp-android.apk
+          fi
+
+      - name: Verify APK signature
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs dist/clijudgepp-android.apk
 
       - uses: actions/upload-artifact@v4
         with:
