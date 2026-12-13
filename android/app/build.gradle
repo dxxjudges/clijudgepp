@@ -59,7 +59,10 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            // R8 代码压缩 + 混淆；JNI 入口由 proguard-rules.pro 保留。
+            // 混淆产物 android/app/build/outputs/mapping/release/mapping.txt
+            // 由 CI 随 APK 一起发布到 Release Assets（用于还原崩溃堆栈）。
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release

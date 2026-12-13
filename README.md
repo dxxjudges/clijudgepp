@@ -47,8 +47,11 @@ CMake 会自动依次查找以下 include 位置：
 
 ```bash
 cd android
-./gradlew assembleDebug
+./gradlew assembleDebug            # 调试包（不混淆）
+./gradlew assembleRelease          # 发布包（R8 混淆，未配签名时为 unsigned）
 # 产物: app/build/outputs/apk/debug/app-debug.apk
+#       app/build/outputs/apk/release/app-release.apk
+#       app/build/outputs/mapping/release/mapping.txt
 ```
 
 Gradle 通过 `externalNativeBuild` 直接复用仓库根目录的 `CMakeLists.txt`，
@@ -159,13 +162,16 @@ clijudgepp [options]
 - `linux-x64`（GCC + 系统 SDL2 依赖）
 - `linux-arm64`（原生 ARM64 runner）
 - `linux-x86`（32 位 Debian 容器内原生构建与测试）
-- `android`（JDK 17 + NDK 26.1，`assembleDebug` APK）
+- `android`（JDK 17 + NDK 26.1，`assembleRelease` APK；未配置签名 secrets 时回退 `assembleDebug`）
 
 构建前会把 `dxxjudges/clijudge` 检出到工作区 `clijudge/`，作为 include 源。
 主项目版本在 `build.yml` 的 `CLIJUDGE_REF` 中固定为具体 commit，
 上游 header 变更需要显式升级，避免 GUI 构建被动打挂。
 推送 `v*` 标签时额外创建 Release 并上传各平台压缩包与 APK；
 APK 的 `versionName` 取自 tag（`v1.2.3` → `1.2.3`），`versionCode` 取 CI 运行序号。
+Release 版 APK 由 R8 压缩并混淆（`minifyEnabled true`，规则见
+`android/app/proguard-rules.pro`），对应的混淆映射表 `mapping.txt` 会作为
+`clijudgepp-android-mapping.txt` 一并发布到 Release Assets，便于还原崩溃堆栈。
 
 ## 测试
 

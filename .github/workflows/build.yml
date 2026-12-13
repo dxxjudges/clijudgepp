@@ -394,6 +394,10 @@ jobs:
           else
             cp android/app/build/outputs/apk/debug/app-debug.apk dist/clijudgepp-android.apk
           fi
+          # R8 混淆映射表（仅 release 构建产出），随 artifact 传给 release 作业
+          if [ -f android/app/build/outputs/mapping/release/mapping.txt ]; then
+            cp android/app/build/outputs/mapping/release/mapping.txt dist/mapping.txt
+          fi
 
       - name: Verify APK signature
         if: steps.signing.outputs.signed == 'true'
@@ -433,6 +437,10 @@ jobs:
           for d in *; do
             if [ "$d" = "clijudgepp-android" ]; then
               cp "clijudgepp-android/clijudgepp-android.apk" .
+              # 混淆映射表单独作为 Release Asset 发布（与 APK 版本一一对应）
+              if [ -f "clijudgepp-android/mapping.txt" ]; then
+                cp "clijudgepp-android/mapping.txt" "clijudgepp-android-mapping.txt"
+              fi
             else
               zip -qr "${d}.zip" "$d"
             fi
@@ -443,4 +451,5 @@ jobs:
           files: |
             dist/*.zip
             dist/clijudgepp-android.apk
+            dist/clijudgepp-android-mapping.txt
           generate_release_notes: true
