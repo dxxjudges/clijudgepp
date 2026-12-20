@@ -194,7 +194,13 @@ python tools/make_icon.py
 
 本项目以 [MIT License](LICENSE) 发布。
 
-第三方组件：
-- [Dear ImGui](https://github.com/ocornut/imgui) — MIT
+第三方组件（完整版权与许可文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）：
+- [Dear ImGui](https://github.com/ocornut/imgui) — MIT（内置 ProggyClean 字体同为 MIT）
 - [SDL2](https://github.com/libsdl-org/SDL) — zlib License（Android 端复制的 SDL Java 层见 `android/org.libsdl.LICENSE.txt`）
+  - 其中的 HIDAPI 为 GPLv3 / BSD-3-Clause / 原始许可三选一，本项目采用 **BSD-3-Clause**
+  - 其中的 yuv2rgb 为 BSD-3-Clause
+- [nlohmann/json](https://github.com/nlohmann/json)（经 clijudge 共用头文件引入）— MIT
+- [miniz](https://github.com/richgel999/miniz)（经 clijudge 共用头文件引入）— Public Domain
+
+发布产物（平台压缩包、APK）随附 `THIRD_PARTY_NOTICES.md`。
 

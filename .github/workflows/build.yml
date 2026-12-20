@@ -86,6 +86,7 @@ jobs:
           cp build/clijudgepp.exe dist/
           cp -f gui.example.json dist/gui.json
           cp -f LICENSE dist/LICENSE.txt
+          cp -f THIRD_PARTY_NOTICES.md dist/THIRD_PARTY_NOTICES.md
           cp -f assets/icon.png dist/icon.png
 
       - uses: actions/upload-artifact@v4
@@ -139,6 +140,7 @@ jobs:
           Copy-Item build/clijudgepp.exe dist/
           Copy-Item gui.example.json dist/gui.json
           Copy-Item LICENSE dist/LICENSE.txt
+          Copy-Item THIRD_PARTY_NOTICES.md dist/THIRD_PARTY_NOTICES.md
           Copy-Item assets/icon.png dist/icon.png
 
       - uses: actions/upload-artifact@v4
@@ -194,6 +196,7 @@ jobs:
           ls dist/
           cp -f gui.example.json dist/gui.json
           cp -f LICENSE dist/LICENSE.txt
+          cp -f THIRD_PARTY_NOTICES.md dist/THIRD_PARTY_NOTICES.md
           cp -f assets/icon.png dist/icon.png
 
       - uses: actions/upload-artifact@v4
@@ -249,6 +252,7 @@ jobs:
           ls dist/
           cp -f gui.example.json dist/gui.json
           cp -f LICENSE dist/LICENSE.txt
+          cp -f THIRD_PARTY_NOTICES.md dist/THIRD_PARTY_NOTICES.md
           cp -f assets/icon.png dist/icon.png
 
       - uses: actions/upload-artifact@v4
@@ -305,6 +309,7 @@ jobs:
             find build -name "libSDL2-2.0.so*" -exec cp -P {} dist/ \;
             cp -f gui.example.json dist/gui.json
             cp -f LICENSE dist/LICENSE.txt
+            cp -f THIRD_PARTY_NOTICES.md dist/THIRD_PARTY_NOTICES.md
             cp -f assets/icon.png dist/icon.png
           '
           sudo umount /tmp/i386/src
@@ -398,6 +403,8 @@ jobs:
           if [ -f android/app/build/outputs/mapping/release/mapping.txt ]; then
             cp android/app/build/outputs/mapping/release/mapping.txt dist/mapping.txt
           fi
+          # 第三方许可声明：随 APK 一起作为发布资产提供
+          cp -f THIRD_PARTY_NOTICES.md dist/THIRD_PARTY_NOTICES.md
 
       - name: Verify APK signature
         if: steps.signing.outputs.signed == 'true'
@@ -441,6 +448,9 @@ jobs:
               if [ -f "clijudgepp-android/mapping.txt" ]; then
                 cp "clijudgepp-android/mapping.txt" "clijudgepp-android-mapping.txt"
               fi
+              if [ -f "clijudgepp-android/THIRD_PARTY_NOTICES.md" ]; then
+                cp "clijudgepp-android/THIRD_PARTY_NOTICES.md" "clijudgepp-android-third-party-notices.md"
+              fi
             else
               zip -qr "${d}.zip" "$d"
             fi
@@ -452,4 +462,5 @@ jobs:
             dist/*.zip
             dist/clijudgepp-android.apk
             dist/clijudgepp-android-mapping.txt
+            dist/clijudgepp-android-third-party-notices.md
           generate_release_notes: true
